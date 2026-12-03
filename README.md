@@ -245,7 +245,7 @@ The project supports three execution modes.
 #### Option A: Run the agent through CLI
 
 ```bash
-python agent.py
+python agent2.py
 ```
 
 The CLI initializes the MCP client, discovers available analytical tools, and prompts the user for an analytics query.
@@ -304,7 +304,7 @@ uvicorn api:app --reload --port 8000
 Then, open another terminal and launch Streamlit:
 
 ```bash
-streamlit run app.py
+streamlit run app2.py
 ```
 
 The frontend will be available at:
