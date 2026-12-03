@@ -15,3 +15,7 @@ langchain-ollama
 langchain-mcp-adapters
 langgraph
 mcp
+langchain-community 
+faiss-cpu
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
