@@ -5,6 +5,7 @@ data/
 .venv
 .env
 pricing/
+.cpg/
 
 .DS_Storepricing
 
