@@ -438,7 +438,7 @@ async def create_agent():
     # -----------------------------------------------------
 
     model = ChatOllama(
-        model="qwen2.5:3b",
+        model="qwen3.5:4b",
         base_url="http://127.0.0.1:11434",
         temperature=0
     )
