@@ -24,7 +24,7 @@ The architecture separates the user interface, API layer, and agentic analytics 
 
 ## 🏗️ Architecture
 
-The application follows a modular architecture with five major components:
+The application follows a modular architecture with six major components, including semantic prompt retrieval:
 
 ```text
                   ┌──────────────────────┐
@@ -51,9 +51,15 @@ The application follows a modular architecture with five major components:
                              │
                              ▼
                   ┌──────────────────────┐
+                  │ Semantic Prompt      │
+                  │ Retrieval (FAISS)    │
+                  │ Prompt Library (k=1) │
+                  └──────────┬───────────┘
+                             │
+                             ▼
+                  ┌──────────────────────┐
                   │   LangGraph Agent    │
-                  │                      │
-                  │  Ollama Qwen 2.5:3b  │
+                  │  Ollama LLM          │
                   │  Agent Orchestration │
                   └──────────┬───────────┘
                              │
@@ -107,6 +113,61 @@ Tool Required?
 ```
 
 The model determines which analytical tool to invoke based on the user's query. The agent can execute multiple tools when a request requires both pricing and demand analysis.
+
+### Dynamic prompt library and semantic retrieval
+
+The agent uses a modular `PROMPT_LIBRARY` dictionary to maintain domain-specific instructions. Each entry contains a short semantic description and a detailed instruction block. The description and content are embedded with **Ollama `nomic-embed-text`**, indexed in an in-memory **FAISS** vector store, and retrieved according to the user's query.
+
+Current prompt-library modules:
+
+| Prompt module | Purpose |
+|---|---|
+| `price_elasticity` | Interpret price sensitivity and elasticity results |
+| `demand_forecasting` | Guide category-level demand forecasting |
+| `price_optimization` | Define pricing optimization objectives and constraints |
+| `promotion_effectiveness` | Evaluate promotional lift, incrementality and ROI |
+| `sales_performance` | Analyze sales, volume, price and growth |
+| `market_share` | Assess brand/category share and competitive movement |
+| `distribution_analytics` | Analyze numeric and weighted distribution |
+| `sku_performance` | Evaluate SKU-level portfolio performance |
+| `cannibalization` | Analyze cross-SKU demand transfer and cannibalization |
+| `general_analytics` | Handle broader CPG/Retail analytics questions |
+
+**Retrieval configuration:**
+
+```python
+prompt_retriever = prompt_vectorstore.as_retriever(
+    search_kwargs={"k": 1}
+)
+```
+
+With `k=1`, the retriever returns the single most similar prompt module. This keeps the dynamic system prompt compact and can reduce irrelevant instructions. A single retrieved module may not be sufficient for multi-intent questions (for example, a request combining price elasticity and demand forecasting). Evaluate retrieval on representative queries before choosing `k`; use multi-module retrieval when the query genuinely needs multiple analytical capabilities.
+
+**Important:** A prompt-library entry describes how the agent should handle a use case; it does not create an MCP tool. The MCP server must actually register a tool before the LLM can invoke it. In the current project capability table, price elasticity and category-level demand forecasting are the implemented analytical tools. Other prompt modules are instruction templates for capabilities that can be connected as tools later.
+
+### Prompt token counting
+
+The project can estimate the token count of the dynamically assembled system prompt using the Hugging Face tokenizer associated with **Qwen3.5-4B**:
+
+```python
+from transformers import AutoTokenizer
+
+tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3.5-4B")
+
+def count_tokens(text: str) -> int:
+    token_ids = tokenizer.encode(
+        text,
+        add_special_tokens=False
+    )
+    return len(token_ids)
+
+system_prompt_tokens = count_tokens(final_prompt)
+print(f"System prompt tokens: {system_prompt_tokens}")
+```
+
+Use the tokenizer that matches the LLM family/version being served. The Qwen3.5-4B tokenizer is not a universal tokenizer for other model families. This function estimates tokens for the supplied text; it does not necessarily include the complete serialized chat template, conversation history, or tool schemas.
+
+For runtime usage, inspect the Ollama/LangChain response usage metadata when available. Ollama's `prompt_eval_count` reports the number of prompt tokens evaluated by the running model, while `eval_count` reports generated tokens. Runtime counts are preferable for monitoring actual inference usage.
 
 ### API architecture
 
@@ -217,6 +278,9 @@ langchain-core
 langchain-ollama
 langchain-mcp-adapters
 mcp
+faiss-cpu
+transformers
+sentencepiece
 fastapi
 uvicorn
 streamlit
@@ -344,13 +408,17 @@ This matches the layout of the public Dunnhumby "Carbo-Loading" retail dataset.
 | `forecast.required_data` | Columns that must exist after aggregation |
 | `forecast.data_preprocessing.missing_value_strategy` | Per-column fill: `forward_fill` or a constant |
 
-To change the LLM, edit the `ChatOllama(...)` configuration in `agent.py`.
+To change the LLM, edit the `ChatOllama(...)` configuration in `agent.py`. If you change the LLM family or version, update the Hugging Face tokenizer used by the token-counting utility so that it matches the model being served.
+
+The semantic prompt retriever currently uses `nomic-embed-text` through Ollama. The prompt modules are maintained in `PROMPT_LIBRARY`; update that dictionary when adding or revising analytical use cases.
 
 ## ⚠️ Notes & limitations
 
 - **Forecasting is a holdout evaluation.** The model trains on all but the last *N* weeks and predicts those *N* weeks using their known price/promotion features. It measures how well the model fits recent history rather than predicting genuinely unseen future weeks.
 - **Elasticity is correlational.** Positive or unusually large coefficients should not be interpreted as causal; promotions and price are often confounded.
-- **Small models need guardrails.** `qwen2.5:3b` can misroute tool calls. The system prompt is deliberately strict. A larger model (e.g. `qwen2.5:7b`) may improve reliability.
+- **Small models need guardrails.** Smaller local models can misroute tool calls. The system prompt is deliberately strict; evaluate tool-call reliability when changing the model.
+- **Semantic retrieval needs evaluation.** `k=1` returns only one prompt module, so multi-intent requests may need multiple modules. Test retrieval quality with representative queries and adjust `k` or add a calibrated similarity threshold.
+- **Tokenizer counts are estimates.** The Hugging Face Qwen3.5-4B tokenizer counts the provided text, while actual Ollama prompt evaluation can include chat formatting, history and tool definitions.
 - The forecast tool is named `_forecast_demand` (leading underscore). If it doesn't appear under discovered MCP tools, check the server registration.
 - Only category-level forecasting is currently supported.
 - GET requests are convenient for browser testing, whereas POST requests are recommended for application integration.
