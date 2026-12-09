@@ -7,6 +7,7 @@ from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
+from prompt_library.prompt import optimize_prompt
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -396,6 +397,13 @@ SYSTEM_PROMPT = """
                 NEVER SIMULATE A TOOL RESULT.
                 """
 
+import yaml
+
+with open("config.yaml", "r", encoding="utf-8") as f:
+     config = yaml.safe_load(f)
+
+if config["system_prompt"]["optimize"]:
+   opt_sys_prompt=True      
 
 
 # =========================================================
@@ -538,6 +546,10 @@ async def create_agent():
 
 async def run_agent(graph, prompt: str):
 
+    if opt_sys_prompt:
+       final_prompt=optimize_prompt(prompt)
+       SYSTEM_PROMPT=final_prompt 
+
     inputs = {
         "messages": [
             SystemMessage(content=SYSTEM_PROMPT),
@@ -546,6 +558,9 @@ async def run_agent(graph, prompt: str):
     }
 
     result = await graph.ainvoke(inputs)
+
+    usage = result.usage_metadata
+    print(f'Input tokens consumed {usage.get("input_tokens")} \n')
 
     # Debug: inspect all messages
     for i, message in enumerate(result["messages"]):
