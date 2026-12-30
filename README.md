@@ -200,6 +200,20 @@ FastAPI exposes the LangGraph agent as a RESTful service.
 
 The API layer invokes the existing LangGraph workflow through `run_agent()`, extracts the final AI response, and returns the result as structured JSON.
 
+## Run the API with Docker
+
+The API container runs FastAPI and its MCP pricing subprocess. Ollama remains a separate service; by default, Compose connects to Ollama on the host at `host.docker.internal:11434`. Ensure Ollama is running and has the configured model (`qwen-cpg`) before starting the API.
+
+Build and start the API from the project root:
+
+```bash
+docker compose up --build
+```
+
+The dataset is excluded from the image and mounted read-only from `./data` into `/app/data`; make sure `data/dataset.csv` exists locally. The Hugging Face tokenizer cache persists in a Docker volume. Open `http://localhost:8000/docs` to use the API.
+
+To select another Ollama model or endpoint, set `OLLAMA_MODEL` and `OLLAMA_BASE_URL` in the environment before running Compose. For example, use `OLLAMA_MODEL=qwen2.5:3b` if that is the model installed in Ollama. If Ollama is not reachable from the container, configure the host Ollama service to accept Docker-host connections without exposing it to untrusted networks.
+
 ## 📁 Project structure
 
 ```text

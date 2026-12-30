@@ -1,0 +1,11 @@
+.git
+.cpg
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+.env
+.env.*
+data
+rag_system/data

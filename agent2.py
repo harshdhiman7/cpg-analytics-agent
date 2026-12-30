@@ -1,4 +1,5 @@
 import asyncio
+import os
 import sys
 import re
 from typing import Annotated, TypedDict
@@ -37,7 +38,11 @@ TOKENIZER = None
 def get_tokenizer():
     global TOKENIZER
     if TOKENIZER is None:
-        TOKENIZER = AutoTokenizer.from_pretrained("Qwen/Qwen3.5-4B")
+        tokenizer_model = os.getenv(
+            "TOKENIZER_MODEL",
+            "Qwen/Qwen3.5-4B",
+        )
+        TOKENIZER = AutoTokenizer.from_pretrained(tokenizer_model)
     return TOKENIZER
 
 
@@ -804,8 +809,11 @@ async def create_agent():
     # -----------------------------------------------------
 
     model = ChatOllama(
-        model="qwen-cpg",
-        base_url="http://127.0.0.1:11434",
+        model=os.getenv("OLLAMA_MODEL", "qwen-cpg"),
+        base_url=os.getenv(
+            "OLLAMA_BASE_URL",
+            "http://127.0.0.1:11434",
+        ),
         temperature=0
     )
 

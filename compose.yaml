@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen-cpg}
+      TOKENIZER_MODEL: ${TOKENIZER_MODEL:-Qwen/Qwen3.5-4B}
+      HF_HOME: /home/app/.cache/huggingface
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data:ro
+      - huggingface_cache:/home/app/.cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  huggingface_cache:

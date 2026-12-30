@@ -25,3 +25,4 @@ redis
 ollama
 rank-bm25
 shap>=0.46
+transformers
