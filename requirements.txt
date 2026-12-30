@@ -7,6 +7,7 @@ pandas
 numpy
 scikit-learn
 xgboost
+tensorflow>=2.16,<3.0
 pyyaml
 openpyxl
 streamlit>=1.40
@@ -19,3 +20,8 @@ langchain-community
 faiss-cpu
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
+pypdf
+redis
+ollama
+rank-bm25
+shap>=0.46

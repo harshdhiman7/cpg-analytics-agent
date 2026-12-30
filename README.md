@@ -11,7 +11,7 @@ The architecture separates the user interface, API layer, and agentic analytics 
 | Capability | Tool | Method |
 |---|---|---|
 | **Price elasticity** (per UPC) | `calculate_price_elasticity` | Multivariate log-log regression controlling for FEATURE, DISPLAY and TPR_ONLY promotions |
-| **Demand forecasting** (per category) | `_forecast_demand` | XGBoost regressor on weekly category-level aggregates with holdout evaluation (RMSE, MAPE) |
+| **Demand forecasting** (per category) | `_forecast_demand` | LSTM recurrent neural network and XGBoost comparison on weekly category-level aggregates with holdout evaluation (RMSE, MAPE, WAPE) |
 | **Agent orchestration** | LangGraph | Dynamically routes analytical queries to the appropriate MCP tools |
 | **REST API integration** | FastAPI | Exposes agent capabilities through GET and POST endpoints |
 | **Interactive frontend** | Streamlit | Provides a user-friendly interface for submitting queries and viewing analytical results |

@@ -31,7 +31,7 @@ if st.button("Analyze", type="primary"):
                 response = requests.post(
                     API_URL,
                     json={"query": query},
-                    timeout=180
+                    timeout=600
                 )
 
             if response.status_code == 200:
